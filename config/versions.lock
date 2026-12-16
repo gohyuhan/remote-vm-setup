@@ -262,8 +262,6 @@ parser pony
 parser powershell
 parser printf
 parser prisma
-parser problog
-parser prolog
 parser promql
 parser properties
 parser proto
