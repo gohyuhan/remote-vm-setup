@@ -458,9 +458,10 @@ install_claude_plugins() {
     location="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["installLocation"])' \
       "$HOME/.claude/plugins/known_marketplaces.json" "$name")"
     # Claude may download a marketplace as an archive (its commit in .gcs-sha) instead of a
-    # clone. Then git -C would act on the repo around it, so only check the commit.
+    # clone. Then git -C would act on the repo around it, so only check the commit. .gcs-sha can
+    # hold only the first 12 digits, padded with zeros, so compare those (see collect.sh).
     if [ "$(git -C "$location" rev-parse --show-toplevel 2>/dev/null)" != "$(cd "$location" && pwd -P)" ]; then
-      if [ "$(cat "$location/.gcs-sha" 2>/dev/null)" != "$commit" ]; then
+      if [ "$(head -c 12 "$location/.gcs-sha" 2>/dev/null)" != "${commit:0:12}" ]; then
         die "Marketplace $name was downloaded at another commit than the locked $commit."
       fi
       continue

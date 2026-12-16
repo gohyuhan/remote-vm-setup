@@ -50,7 +50,7 @@ mason typescript-language-server 5.2.0 github:mason-org/mason-registry@2026-05-1
 mason xmlformatter 0.2.9 github:mason-org/mason-registry@2026-05-09-alike-food
 mason yaml-language-server 1.23.0 github:mason-org/mason-registry@2026-05-09-alike-food
 marketplace caveman JuliusBrussee/caveman c2ed24b3e5d412cd0c25197b2bc9af587621fd99
-marketplace claude-plugins-official anthropics/claude-plugins-official 2495147df4e7000000004bf3b72715ec153240aa
+marketplace claude-plugins-official anthropics/claude-plugins-official 2495147df4e7bba2ecf3365c8ddd2a5e0e3bf7c5
 marketplace impeccable pbakaus/impeccable 637e3adaa1adc72a38bbb80c82e1f200f239ceec
 marketplace mattpocock mattpocock/skills 4ae2317ddb22b046e26455e4f9c9b3aaaf62212d
 marketplace ponytail DietrichGebert/ponytail bc9ee949d5f439e8b9f3bb92c6d6d3d1e6ebd324

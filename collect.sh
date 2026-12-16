@@ -131,7 +131,7 @@ version_of() {
 } >"$lock"
 
 python3 - "$HOME" >>"$lock" <<'PY'
-import glob, json, os, re, subprocess, sys
+import glob, json, os, re, subprocess, sys, urllib.request
 
 home = sys.argv[1]
 
@@ -156,7 +156,17 @@ for name, info in sorted(json.load(open(plugins_dir + "/known_marketplaces.json"
         commit = subprocess.run(["git", "-C", location, "rev-parse", "HEAD"],
                                 capture_output=True, text=True, check=True).stdout.strip()
     else:
-        commit = open(location + "/.gcs-sha").read().strip()
+        # .gcs-sha can hold only the first 12 digits of the commit, padded with zeros (seen:
+        # 2495147df4e7000000004bf3b72715ec153240aa for 2495147df4e7bba2ecf3365c8ddd2a5e0e3bf7c5),
+        # which git cannot fetch. Ask GitHub for the full commit that starts with those 12 digits.
+        prefix = open(location + "/.gcs-sha").read().strip()[:12]
+        repo = info["source"].get("repo")
+        if not repo:
+            sys.exit("marketplace %s: an archive download, but its source is not a GitHub repo" % name)
+        url = "https://api.github.com/repos/%s/commits/%s" % (repo, prefix)
+        commit = json.load(urllib.request.urlopen(url))["sha"]
+        if not commit.startswith(prefix):
+            sys.exit("marketplace %s: GitHub returned %s for .gcs-sha %s" % (name, commit, prefix))
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         sys.exit("marketplace %s: no commit found at %s" % (name, location))
     print("marketplace", name, source, commit)
