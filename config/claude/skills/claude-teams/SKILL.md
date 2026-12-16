@@ -23,6 +23,8 @@ full force inside every agent — the network boundary and per-action approval,
 no commits, no pushes, no PRs, no git worktrees unless the user asked, file and
 tool restrictions, plain-words and docs rules, evidence rules. Pass those rules
 into the agent prompts; a subagent inherits the same limits the main thread has.
+A project rule that bans a model or an effort level keeps full force too: if
+it leaves no legal THINKER pair (see Roster), stop and name the rule.
 
 The override ends when the run ends. The next task is back under the standing
 rules unless the user invokes this skill again.
@@ -261,7 +263,6 @@ Stop after step 3 and report if the user asked for a plan only.
 4. **Builders serial by default.** One Opus builder at a time, no worktree. Switch to `isolation: 'worktree'` + parallel only when the user asks for speed AND the Architect marks units `disjoint: true`.
 5. **Builder touches only `files` listed in its unit.** `dontTouch` is absolute.
 6. **No silent caps.** Any dropped unit, truncated list, or skipped round goes through `log()`.
-7. **Repowise first** (per user CLAUDE.md): Scout uses repowise MCP tools before `rtk grep` / `rtk read`. State the fallback reason if repowise not used. Web is the Researcher's alone, and only after the repo has been tried and cannot answer.
 8. **Report failures verbatim.** Verifier pastes exact output. No "should pass", no paraphrase, no summary of an error message.
 11. **Every claim carries its source** — file:line + snippet, command + output, or URL + verbatim quote. An unsourced claim is dropped, not downgraded.
 12. **Nothing leaves the machine.** Research is read-only: `WebSearch` and `WebFetch` only. No posting, no pushing, no publishing, no sending repo content to any service.
@@ -404,8 +405,6 @@ Quote, do not paraphrase. Report FACTS ONLY — no opinions, no plan, no suggest
 
 // Scout lane — mechanical enumeration inside this repo. No web, no judgement.
 const SCOUT_RULES = `
-Repowise MCP tools FIRST, rtk read/grep only as fallback (state the reason).
-
 This repo and read-only commands ONLY. Do NOT use the web — deciding whether a
 web source is authoritative is a judgement call and it is not yours to make. A
 question that needs an external doc goes straight into notFound.
@@ -418,7 +417,7 @@ ${NO_GUESSING}`
 // Research lane — runs at THINKER, because picking a source and reading a spec
 // against this repo's version IS judgement, and Scout is barred from judging.
 const RESEARCH_RULES = `
-Repo first: repowise / rtk read / rtk grep, and read-only commands. Go to the web
+Repo first: rtk read / rtk grep, and read-only commands. Go to the web
 only when the repo genuinely cannot answer the question.
 
 EVERY finding needs origin + where + what + quote:

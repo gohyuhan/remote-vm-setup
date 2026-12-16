@@ -62,7 +62,7 @@ PY
 }
 
 # version_matches NAME COMMAND...: the installed version equals the lock. Claude Code, pi,
-# gitti, and koshi update themselves, so a newer version of those passes too.
+# Tailscale, gitti, and koshi update themselves, so a newer version of those passes too.
 version_matches() {
   local name="$1" want got
   shift
@@ -72,7 +72,7 @@ version_matches() {
     return 0
   fi
   case "$name" in
-    claude-code | pi-coding-agent | gitti | koshi)
+    claude-code | pi-coding-agent | tailscale | gitti | koshi)
       if [ -n "$got" ] && newer "$got" "$want"; then
         return 0
       fi
@@ -136,6 +136,10 @@ check "koshi $(locked tool koshi)" version_matches koshi koshi --version
 check "claude $(locked tool claude-code)" version_matches claude-code claude --version
 check "pi $(locked tool pi-coding-agent)" version_matches pi-coding-agent pi --version
 check "pre-commit $(locked tool pre-commit)" version_matches pre-commit pre-commit --version
+# Same rule as setup.sh: Tailscale is installed only on Linux that booted with systemd.
+if [ "$(uname -s)" = "Linux" ] && [ -d /run/systemd/system ]; then
+  check "tailscale $(locked tool tailscale)" version_matches tailscale tailscale version
+fi
 check "rust-analyzer" rust-analyzer --version
 check "npm" npm --version
 check "python3 venv" python3 -m venv --help
@@ -153,6 +157,21 @@ check "claude CLAUDE.md" diff "$repo/config/claude/CLAUDE.md" "$HOME/.claude/CLA
 check "claude RTK.md" diff "$repo/config/claude/RTK.md" "$HOME/.claude/RTK.md"
 for skill in "$repo"/config/claude/skills/*; do
   check "claude skill $(basename "$skill")" diff -r "$skill" "$HOME/.claude/skills/$(basename "$skill")"
+done
+# pi writes its own state (lastChangelogVersion) into settings.json, so compare only the packages.
+check "pi settings.json packages match the repo" python3 - "$repo/config/pi/settings.json" "$HOME/.pi/agent/settings.json" <<'PY'
+import json, sys
+
+repo_settings = json.load(open(sys.argv[1]))
+home_settings = json.load(open(sys.argv[2]))
+sys.exit(0 if repo_settings.get("packages") == home_settings.get("packages") else 1)
+PY
+check "pi AGENTS.md" diff "$repo/config/pi/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
+for skill in "$repo"/config/pi/skills/*; do
+  check "pi skill $(basename "$skill")" diff -r "$skill" "$HOME/.pi/agent/skills/$(basename "$skill")"
+done
+for extension in "$repo"/config/pi/extensions/*; do
+  check "pi extension $(basename "$extension")" diff -r "$extension" "$HOME/.pi/agent/extensions/$(basename "$extension")"
 done
 check "claude settings.json: valid, every hook/statusline path exists" \
   python3 - "$HOME/.claude/settings.json" <<'PY'

@@ -1,0 +1,40 @@
+{
+  "collapseChangelog": true,
+  "enableInstallTelemetry": false,
+  "httpIdleTimeoutMs": 600000,
+  "lastChangelogVersion": "1.10.0",
+  "packages": [
+    "npm:pi-web-access",
+    "npm:@dietrichgebert/ponytail",
+    "npm:pi-subagents",
+    "npm:context-mode",
+    "npm:@companion-ai/feynman",
+    "npm:@juicesharp/rpiv-ask-user-question",
+    "npm:@juicesharp/rpiv-todo",
+    "npm:@ff-labs/pi-fff",
+    "npm:billion-context",
+    "npm:pi-goal-x"
+  ],
+  "terminal": {
+    "showTerminalProgress": true
+  },
+  "theme": "dark",
+  "tuiMode": "fullscreen",
+  "enableSkillCommands": true,
+  "defaultProvider": "opencode-go",
+  "defaultModel": "deepseek-v4.1-flash",
+  "defaultThinkingLevel": "high",
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0"
+  },
+  "autocompleteMaxVisible": 10,
+  "hideThinkingBlock": true,
+  "modelThinkingLevels": {
+    "opencode-go/deepseek-v4.1-flash": "high"
+  },
+  "steeringMode": "one-at-a-time",
+  "defaultProjectTrust": "ask",
+  "doubleEscapeAction": "tree",
+  "showHardwareCursor": false
+}

@@ -9,8 +9,11 @@ out="$repo/config"
 lock="$out/versions.lock"
 app_support="$HOME/Library/Application Support"
 
+# Tailscale is not installed on this Mac, so its pin is set by hand in the lock and kept here.
+tailscale_version="$(awk '$1 == "tool" && $2 == "tailscale" {print $3}' "$lock" 2>/dev/null || true)"
+
 rm -rf "$out"
-mkdir -p "$out/nvim" "$out/gitti" "$out/koshi" "$out/claude/skills"
+mkdir -p "$out/nvim" "$out/gitti" "$out/koshi" "$out/claude/skills" "$out/pi/skills" "$out/pi/extensions"
 
 # nvim: plugins, Mason tools, and state live in ~/.local/share/nvim and are rebuilt by setup.sh.
 cp -R "$HOME/.config/nvim/init.lua" "$HOME/.config/nvim/lua" "$HOME/.config/nvim/.stylua.toml" "$out/nvim/"
@@ -46,8 +49,11 @@ cp -R "$app_support/koshi/koshi.kdl" "$app_support/koshi/keybinding.kdl" \
 cp "$HOME/.claude/RTK.md" "$out/claude/"
 
 # graphify is not part of this setup. CLAUDE.md's "13. SKILLS" section only names it, so drop
-# that section (up to the next --- rule).
-awk '/^## 13\. SKILLS$/ {skip = 1} /^---$/ {skip = 0} !skip' "$HOME/.claude/CLAUDE.md" >"$out/claude/CLAUDE.md"
+# that section (up to the next --- rule). Also drop the InDLoop owner exception (up to the
+# "### Whitelist" heading): it holds private ClickUp IDs and only applies to this Mac.
+awk '/^## 13\. SKILLS$/ {skip = 1} /^---$/ {skip = 0}
+  /^\*\*Owner exception/ {skip = 1} /^### Whitelist/ {skip = 0}
+  !skip' "$HOME/.claude/CLAUDE.md" >"$out/claude/CLAUDE.md"
 
 # settings.json: swap this Mac's $HOME for __HOME__ (setup.sh puts the target's back), and drop
 # the hooks that call graphify.
@@ -71,6 +77,10 @@ if grep -qi graphify "$out/claude/CLAUDE.md" "$out/claude/settings.json"; then
   echo "ERROR: graphify is still referenced in the CLAUDE.md or settings.json snapshot." >&2
   exit 1
 fi
+if grep -qi -e InDLoop -e clickup "$out/claude/CLAUDE.md"; then
+  echo "ERROR: the InDLoop owner exception is still in the CLAUDE.md snapshot." >&2
+  exit 1
+fi
 
 # The glob skips .trash/. synced/ holds skills that claude.ai syncs on its own.
 for skill in "$HOME"/.claude/skills/*/; do
@@ -81,7 +91,15 @@ for skill in "$HOME"/.claude/skills/*/; do
   cp -R "$skill" "$out/claude/skills/"
 done
 
+# pi: settings.json, AGENTS.md, skills, and extensions. pi installs the packages that settings.json
+# lists at startup (docs.pi.dev/latest/packages.md), so the npm/ installs stay out, with auth.json,
+# sessions, and mcp.json (its servers are Mac-only VMPal paths).
+cp "$HOME/.pi/agent/settings.json" "$HOME/.pi/agent/AGENTS.md" "$out/pi/"
+cp -R "$HOME/.pi/agent/skills/." "$out/pi/skills/"
+cp -R "$HOME/.pi/agent/extensions/." "$out/pi/extensions/"
+
 find "$out" -name .DS_Store -delete
+find "$out" -name __pycache__ -prune -exec rm -rf {} +
 
 # version_of COMMAND...: the first x.y[.z] number in the command's first output line, or nothing
 # if the command fails (an error such as "GLIBC_2.38 not found" holds a number too).
@@ -108,6 +126,7 @@ version_of() {
   echo "tool koshi $(version_of koshi --version)"
   echo "tool claude-code $(version_of claude --version)"
   echo "tool pi-coding-agent $(version_of pi --version)"
+  echo "tool tailscale $tailscale_version"
   echo "tool pre-commit $(version_of pre-commit --version)"
 } >"$lock"
 

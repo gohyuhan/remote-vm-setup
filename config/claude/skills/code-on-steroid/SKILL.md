@@ -85,7 +85,7 @@ A whole repo is too big to hold at once, and a 200-file diff is unreviewable and
 - Split by **module / package / subsystem**, and run all four phases on one unit end to end before starting the next.
 - Order units by leverage: shared code first (a helper everyone calls), leaves last. Simplifying the shared layer often deletes duplication in the leaves for free.
 - One unit = one reviewable diff. Never mix two units' passes into one change.
-- If graphify, a wiki, or an architecture doc exists in the repo, use it to pick the units and to find every caller — cheaper and more complete than grepping blind.
+- If a wiki or an architecture doc exists in the repo, use it to pick the units and to find every caller — cheaper and more complete than grepping blind.
 
 State the unit list up front, then work it one at a time.
 

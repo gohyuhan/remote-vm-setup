@@ -1,0 +1,1 @@
+vercel-labs/agent-skills skills/web-design-guidelines (wrapper rewritten) + vercel-labs/web-interface-guidelines command.md at commit 434b7f91364665f2f733b310ec54809bf8f37937, MIT. Local change: the rules are a pinned local copy (guidelines.md) instead of a fetch on every use.

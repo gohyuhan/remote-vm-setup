@@ -1,0 +1,1 @@
+shadcn-ui/ui skills/shadcn commit 8ab27715521cbd4f87ae6886cd989cbb678f6de7, MIT. Local change: removed the load-time `npx shadcn@latest info` run and the allowed-tools pre-approval (no unapproved network or host commands).

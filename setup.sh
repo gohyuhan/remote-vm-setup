@@ -63,7 +63,7 @@ if [ ! -f "$lock" ]; then
   die "$lock is missing. Run collect.sh on the source Mac first."
 fi
 for tool in neovim go node python rust ripgrep fd tree-sitter-cli gopls uv rtk gitti koshi \
-  claude-code pi-coding-agent pre-commit; do
+  claude-code pi-coding-agent tailscale pre-commit; do
   pin "$tool" >/dev/null
 done
 
@@ -309,6 +309,18 @@ install_tools() {
     npm install -g --ignore-scripts "@earendil-works/pi-coding-agent@$version"
   fi
 
+  # Tailscale on Linux, from the official installer at the locked version (its TAILSCALE_VERSION
+  # variable, tailscale.com/install.sh). The installer runs `systemctl enable --now tailscaled` on
+  # dnf, zypper, and pacman, so skip a machine that did not boot with systemd (a container; the
+  # /run/systemd/system test is sd_booted(3)). macOS is skipped: the Standalone app needs a GUI
+  # approval. tailscale_note tells the user what is left in both cases.
+  version="$(pin tailscale)"
+  if [ "$os" = "linux" ] && [ -d /run/systemd/system ] && ! has tailscale; then
+    log "Installing Tailscale $version"
+    curl -fsSL https://tailscale.com/install.sh | TAILSCALE_VERSION="$version" sh
+    $sudo_cmd systemctl enable --now tailscaled
+  fi
+
   version="$(pin rust)"
   if ! has rustup; then
     log "Installing Rust $version"
@@ -401,7 +413,7 @@ place() {
 }
 
 place_configs() {
-  local xdg_config app_config item skill
+  local xdg_config app_config item skill extension
   xdg_config="${XDG_CONFIG_HOME:-$HOME/.config}"
   if [ "$os" = "darwin" ]; then
     app_config="$HOME/Library/Application Support"
@@ -419,6 +431,14 @@ place_configs() {
   place "$repo/config/claude/RTK.md" "$HOME/.claude/RTK.md"
   for skill in "$repo"/config/claude/skills/*; do
     place "$skill" "$HOME/.claude/skills/$(basename "$skill")"
+  done
+  place "$repo/config/pi/settings.json" "$HOME/.pi/agent/settings.json"
+  place "$repo/config/pi/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
+  for skill in "$repo"/config/pi/skills/*; do
+    place "$skill" "$HOME/.pi/agent/skills/$(basename "$skill")"
+  done
+  for extension in "$repo"/config/pi/extensions/*; do
+    place "$extension" "$HOME/.pi/agent/extensions/$(basename "$extension")"
   done
 }
 
@@ -525,6 +545,26 @@ bootstrap_neovim() {
   fi
 }
 
+# tailscale_note: what the user still has to do for Tailscale. setup.sh prints it last, after the
+# verify.sh output, so it is not missed.
+tailscale_note() {
+  local version
+  version="$(pin tailscale)"
+  if [ "$os" = "darwin" ]; then
+    if [ -d /Applications/Tailscale.app ]; then
+      return 0
+    fi
+    log "Tailscale is not installed. Install the Standalone app, then sign in from the menu bar:"
+    echo "    https://pkgs.tailscale.com/stable/Tailscale-$version-macos.pkg"
+    echo "    About the macOS variants: https://tailscale.com/kb/1065/macos-variants"
+  elif has tailscale; then
+    log "Tailscale is installed. If this machine is not logged in yet, run: sudo tailscale up"
+  else
+    log "Tailscale is not installed: this machine does not run systemd. Install it by hand:"
+    echo "    https://tailscale.com/kb/1031/install-linux"
+  fi
+}
+
 if [ "$os" = "darwin" ]; then
   install_macos_base
 else
@@ -540,6 +580,10 @@ place_claude_settings
 bootstrap_neovim
 
 log "Verifying"
-bash "$repo/verify.sh"
-
-log "Done. Open a new shell, then run 'claude' to log in."
+verify_status=0
+bash "$repo/verify.sh" || verify_status=$?
+if [ "$verify_status" -eq 0 ]; then
+  log "Done. Open a new shell, then run 'claude' to log in."
+fi
+tailscale_note
+exit "$verify_status"

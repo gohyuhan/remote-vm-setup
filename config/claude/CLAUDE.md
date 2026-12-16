@@ -35,9 +35,7 @@ exceptions for small or obvious cases.
 Any action that moves data across the local boundary must be FLAGGED FIRST
 and MUST NOT be executed until I approve it.
 
-**OUTBOUND IS ABSOLUTE** (added by owner instruction, 2026-08-02, after a
-lived violation — Claude pushed a fix to a PR branch off an inferred "fix
-it"). ANYTHING that leaves this device is BANNED and FORBIDDEN without my
+**OUTBOUND IS ABSOLUTE.** ANYTHING that leaves this device is BANNED and FORBIDDEN without my
 explicit per-instance approval and consent. ANY destination, ANY transport,
 ANY tool: the internet, the local network, a LAN machine, a network share, a
 local server, SSH/scp/rsync, `git push` to any remote, every writing `gh`
@@ -95,16 +93,15 @@ only I do, in this file.**
 - **`cargo`** — dependency and build traffic (`cargo add`, `cargo build`,
   `cargo fetch`, `cargo update`, `cargo test`, `cargo clippy`, `cargo doc`).
   These pull crates from crates.io; run them normally.
-- **GitHub — READS ONLY** (narrowed by owner instruction, 2026-08-02; was
-  broader 2026-08-01) — network actions that only PULL from GitHub: `git
-  fetch` / `git pull` / `git clone` on a GitHub remote, and read-only `gh`
+- **GitHub — READS ONLY** — network actions that only PULL from GitHub: `git
+fetch` / `git pull` / `git clone` on a GitHub remote, and read-only `gh`
   calls (`gh pr view` / `gh pr list` / `gh api` GETs). Run without flagging.
   **`git push` and every writing `gh` call (`pr create` / `pr edit` / `pr
-  comment` / API writes) are NOT whitelisted and never can be — they fall
+comment` / API writes) are NOT whitelisted and never can be — they fall
   under OUTBOUND IS ABSOLUTE above: explicit per-instance approval, every
   single time.**
-- **Verification reads — official and high-reputation sources** (added by
-  owner instruction, 2026-10-03) — read-only lookups that verify a behavior,
+- **Verification reads — official and high-reputation sources** — read-only
+  lookups that verify a behavior,
   an API, a spec, a default, or a known bug: fetching a page, a web search,
   reading or cloning public source code, reading a forum or issue thread. Run
   them without flagging when the source is:
@@ -498,14 +495,6 @@ Transform tasks into verifiable goals:
 - "Add validation" → "Write tests for invalid inputs, then make them pass"
 - "Fix the bug" → "Write a test that reproduces it, then make it pass"
 - "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
 
 Strong success criteria let you loop independently using the §3 verification
 set. Weak criteria ("make it work") require constant clarification.

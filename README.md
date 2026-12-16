@@ -17,11 +17,13 @@ Each tool installs at the version in `config/versions.lock`.
 | rtk, gitti, koshi | Release binary in `~/.local/bin` (on arm64 Linux, rtk builds from its release tag) |
 | Claude Code | Official installer, at the locked version |
 | pi | `npm install -g`, at the locked version (the pi.dev installer cannot pin a version) |
+| Tailscale | Linux: official installer, at the locked version (skipped without systemd). macOS: `setup.sh` prints the app download link at the end |
 | Neovim plugins | lazy.nvim, at the commits in `config/nvim/lazy-lock.json` |
 | Treesitter parsers, Mason packages | The locked list and versions |
 | Claude Code marketplaces and plugins | The locked marketplace commits |
 
-The configs for Neovim, gitti, koshi, and Claude Code go in place exactly as on the source Mac.
+The configs for Neovim, gitti, koshi, Claude Code, and pi (`settings.json`, `AGENTS.md`, skills,
+extensions) go in place exactly as on the source Mac.
 Sessions, logs, caches, and credentials are not part of the repo.
 
 The first install uses the locked versions. Claude Code, gitti, and koshi keep auto-update on.
@@ -51,6 +53,8 @@ On x86_64, Linux needs glibc 2.34 or later. On arm64, Linux needs glibc 2.39 or 
    - On Linux, run it as root, or as a user that can use sudo.
 3. Open a new shell.
 4. Run `claude` to log in.
+5. Do the Tailscale step that `setup.sh` prints last: on Linux, run `sudo tailscale up`; on macOS,
+   install the Tailscale app from the printed link.
 
 `setup.sh` runs `verify.sh` as its last step. You can run `setup.sh` again safely. If a config
 file on the machine is different, `setup.sh` keeps it as `<file>.bak.<timestamp>`.

@@ -1,9 +1,14 @@
 {
   "env": {
-    "ANTHROPIC_DEFAULT_SUBAGENT_MODEL": "sonnet",
     "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50",
     "ENABLE_TOOL_SEARCH": "true",
-    "MAX_THINKING_TOKENS": "10000"
+    "MAX_THINKING_TOKENS": "10000",
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
+  },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
   },
   "hooks": {
     "PreToolUse": [
@@ -31,7 +36,7 @@
     "ponytail@ponytail": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
     "cc-plugin-you-should-know@builtin": true,
-    "impeccable@impeccable": true
+    "swift-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "caveman": {
@@ -72,7 +77,10 @@
       "effortLevel": "xhigh"
     },
     "claude-opus-5-5": {
-      "effortLevel": "xhigh"
+      "effortLevel": "high"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high"
     }
   },
   "tui": "fullscreen",

@@ -12,8 +12,9 @@ tool uv 0.12.17
 tool rtk 0.49.0
 tool gitti 0.10.0
 tool koshi 0.5.0
-tool claude-code 2.1.306
-tool pi-coding-agent 1.5.2
+tool claude-code 2.1.348
+tool pi-coding-agent 1.10.0
+tool tailscale 1.106.6
 tool pre-commit 4.6.2
 mason basedpyright 1.39.5 github:mason-org/mason-registry@2026-05-21-bulky-sea
 mason bash-language-server 5.6.0 github:mason-org/mason-registry@2026-01-24-welsh-mola
@@ -49,17 +50,17 @@ mason typescript-language-server 5.2.0 github:mason-org/mason-registry@2026-05-1
 mason xmlformatter 0.2.9 github:mason-org/mason-registry@2026-05-09-alike-food
 mason yaml-language-server 1.23.0 github:mason-org/mason-registry@2026-05-09-alike-food
 marketplace caveman JuliusBrussee/caveman c2ed24b3e5d412cd0c25197b2bc9af587621fd99
-marketplace claude-plugins-official anthropics/claude-plugins-official d1adba47161a271799de7b548225d929310046bd
-marketplace impeccable pbakaus/impeccable dad8dbb3aac21ad1fa236c110315ef4abece23e8
-marketplace mattpocock mattpocock/skills 3cca18b368ae95cdbdebbff572ccafa662551015
+marketplace claude-plugins-official anthropics/claude-plugins-official 2495147df4e7000000004bf3b72715ec153240aa
+marketplace impeccable pbakaus/impeccable 637e3adaa1adc72a38bbb80c82e1f200f239ceec
+marketplace mattpocock mattpocock/skills 4ae2317ddb22b046e26455e4f9c9b3aaaf62212d
 marketplace ponytail DietrichGebert/ponytail bc9ee949d5f439e8b9f3bb92c6d6d3d1e6ebd324
 plugin caveman@caveman c2ed24b3e5d4 c2ed24b3e5d412cd0c25197b2bc9af587621fd99
-plugin frontend-design@claude-plugins-official d1adba47161a d1adba47161a271799de7b548225d929310046bd
+plugin frontend-design@claude-plugins-official 1.1.1 f8c5e7a1dcb71b10cb74586224b5401f3de5db28
 plugin gopls-lsp@claude-plugins-official 1.0.0 61c0597779bd2d670dcd4fbbf37c66aa19eb2ce6
-plugin impeccable@impeccable 4.7.0 dad8dbb3aac21ad1fa236c110315ef4abece23e8
-plugin mattpocock-skills@mattpocock 1.2.3 84fdeffd12f2ee307994d1eb6feb48173b6e0502
+plugin mattpocock-skills@mattpocock 1.3.2 4ae2317ddb22b046e26455e4f9c9b3aaaf62212d
 plugin ponytail@ponytail 4.8.4 bc9ee949d5f439e8b9f3bb92c6d6d3d1e6ebd324
 plugin rust-analyzer-lsp@claude-plugins-official 1.0.0 56923f7f3d59b85549474e1931fa8da9e83b3350
+plugin swift-lsp@claude-plugins-official 1.0.0 0fbfda5a91f4adc311daca25acc99132f40f0b6e
 parser ada
 parser agda
 parser angular
