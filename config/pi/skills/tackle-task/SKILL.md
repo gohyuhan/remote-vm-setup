@@ -35,11 +35,12 @@ one.
 
 ## 2. Clear the fog before any code
 
-Answer all three, from the task text and the code it touches:
+Answer all four, from the task text and the code it touches:
 
 - What is the observable behavior, as a before → after with real values?
 - Which existing modules does it touch, and what do they already guarantee?
 - Which forks does it open, and which option wins, and why over the others?
+- What does each person see and do, screen by screen: what they look at first, what they press next, what tells them it worked, and the screen for each state (empty, not set up, working, failed, no permission, very many), on a wide screen and a phone? Design the screen first and the system to fit it. A task nobody sees says so.
 
 An answer that stays fuzzy is a stop, not a warning. Clear it before any code:
 
@@ -47,6 +48,7 @@ An answer that stays fuzzy is a stop, not a warning. Clear it before any code:
 | --- | --- |
 | The plan, the decision, the assumption under it | State the assumption and the check that would prove it wrong. If the check is not runnable here, ask the owner. |
 | The terms, the entities, what a word means here | Write the one-line definition of each term, taken from the code that already uses it. Conflicting uses go to the owner. |
+| The screen, the layout, the words, the journey | `/skill:ui-ux-pro-max`, then `/skill:ux-copy` for the words. Draw a new screen and show it to the owner before any code. |
 | The seam, the interface, where a module boundary sits | Name the boundary and what crosses it, in both directions. If moving it later means touching every call site, ask the owner first. |
 | The shape of the whole codebase around this task | Out of scope for one task. Say so and ask the owner whether to widen it. |
 
@@ -65,4 +67,5 @@ Do the implementation yourself, in this session, unless the owner names a
 delegation tool to use. See §16 of `~/.pi/agent/AGENTS.md`.
 
 **Done when:** a round closes on a genuine LGTM, with the gates green and their
-real numbers reported.
+real numbers reported, and every screen the task changed was looked at in the
+running app, in each state, on a wide screen and a phone.
