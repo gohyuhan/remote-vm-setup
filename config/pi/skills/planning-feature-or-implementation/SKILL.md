@@ -1,6 +1,6 @@
 ---
 name: planning-feature-or-implementation
-description: Method for researching, planning, designing and grilling a feature, mechanism, system, comparison or implementation before any code, so that it is useful, pleasant to use, stable in production, secure and private. Use for every design, research, review or comparison pass, and before writing an implementation brief. Sets the sources and the research ledger, the four views every design passes (useful, enjoyable, stable, safe), the adversarial pass, and what every record ends with.
+description: Method for researching, planning, designing and grilling a feature, mechanism, system, comparison or implementation before any code, so that it is useful, pleasant to use, stable in production, efficient, secure and private. Use for every design, research, review or comparison pass, and before writing an implementation brief. Sets the sources and the research ledger, the five views every design passes (useful, enjoyable, stable, efficient, safe), the adversarial pass, and what every record ends with.
 ---
 
 # Planning a feature or an implementation
@@ -9,14 +9,15 @@ This skill is the one place that states the research criteria and the design rul
 
 ## The goal
 
-A plan is ready when the thing it describes passes four views at the same time:
+A plan is ready when the thing it describes passes five views at the same time:
 
 - **Useful:** it gives a person an outcome that they need.
 - **Enjoyable:** using it is smooth and pleasant, and it does what the person expects.
 - **Stable:** the mechanism and the architecture behind it are ready for production.
+- **Efficient:** it does the work with the least time, memory, network, tokens and money, on a lean and optimized code base.
 - **Safe:** it protects the person's data, and it holds against misuse.
 
-A plan that passes three views is not ready.
+A plan that fails one view is not ready.
 
 ## The procedure
 
@@ -26,7 +27,7 @@ Do the steps in order. A step is finished only when its "Done when" is true.
 2. **Research** under "Sources" and "How a source is read" below. **Done when:** the research ledger meets the depth in section 3.
 3. **Challenge the ask** with proof, in its own section (section 4). **Done when:** each part of the ask is confirmed or challenged with a source.
 4. **Prior art** for any durable surface (section 5). **Done when:** two or three products are named and read, or the record says that none exists.
-5. **Design** through the four views, then reconcile them (section 7). Use universal mechanisms, never a checklist (section 6). **Done when:** the "Done when" of each view is true.
+5. **Design** through the five views, then reconcile them (section 7). Use universal mechanisms, never a checklist (section 6). **Done when:** the "Done when" of each view is true.
 6. **Grill the design** (section 8). If a grilling skill is available, invoke it on yourself and answer every question as the project's principal engineer. If the project's rules file forbids questions to the user, ask none. **Done when:** every question has an answer with its source, and every hole has a fix.
 7. **Measure on paper,** then name how the design is measured for real (section 9). **Done when:** every failure class is marked caught, caught in part, or missed.
 8. **End the record** (section 10). **Done when:** every item in that list is in the record.
@@ -72,7 +73,7 @@ Do the steps in order. A step is finished only when its "Done when" is true.
 - A fixed list is allowed only when it is a law of the problem (for example a vendor's published enum read from its spec, or a security boundary). The design names it and proves why.
 - A new input the mechanism meets is handled the same way as a known input, or it is reported plainly as not understood. It is never skipped without a report.
 
-## 7. The design: four views, then reconcile
+## 7. The design: five views, then reconcile
 
 Work through the views in the order below, and write each answer in the record. A later view can change an earlier answer. "Does not apply" needs its proof.
 
@@ -138,14 +139,29 @@ Example: a design that saves "refunds take 14 days" is not done until it says wh
 1. **Structure.** State where each piece lives and why there, the data model, and the one owner of each fact. Name the one mechanism that serves every case, and what it reuses. Show that it still holds when the next feature comes.
 2. **Correctness.** State what happens with two actors at once, a crash between two writes, a retry, a message delivered twice or out of order, and a restart. Name what makes each one safe (a transaction, a unique key, an idempotent write, a lock).
 3. **Dependencies.** For each one, answer three cases: it is slow, it is down, it answers wrongly. Give the timeout, the retry limit, what still works, and how it recovers.
-4. **Load and cost.** Answer for one user and very many, one item and a billion. Name the first limit that breaks, and what the system does there (queue, slow down, refuse). Give the money, tokens, memory, storage and time of each use.
+4. **Load.** Answer for one user and very many, one item and a billion. Name the first limit that breaks, and what the system does there (queue, slow down, refuse).
 5. **Change.** State how existing data migrates, how the old and the new version run side by side, how it is released in steps, and how it is rolled back with no data lost.
 6. **Operation.** Name the log, the metric and the alert that show it is broken and why, before a person reports it. Name who acts and what they do.
 7. **What the person sees.** For each failure above, link the screen from View 2.
 
 **Done when:** each item has an answer with its proof or the test it owes, and nothing the design needs to be correct is left for "later".
 
-### View 4. Safe: does it protect the person and the data?
+### View 4. Efficient: does it do the work with the least?
+
+Efficient covers the running system and the code base. Correct and simple come first: an optimization that changes a result is a bug.
+
+1. **Set the budget.** For each flow, give a number for each resource that it uses: response time, CPU, memory, storage, network calls, database queries, tokens and money. Take the number from what the person needs (View 2) and from what one use may cost.
+2. **Count the work.** Trace the flow from the trigger to the result. For each step, give the number of calls, queries, reads, writes and copies, and how that number grows with the input. Mark the hot path: the part that runs most often or on the most data.
+3. **Remove work, in this order:** do not do it; do it once and reuse the result; do it in one batch; do only the part that changed; do it later, outside the person's wait; do it at the same time as other work. Example: a list of 100 items that runs 1 query per item makes 101 queries. One joined query gives the same list.
+4. **Bound every resource.** Give each queue, cache, buffer, pool, log and retry a maximum size, and state what happens at the maximum. State what frees each file, connection, lock, process and stored record, also after a crash.
+5. **Cost at rest.** State what it uses when nobody uses it. Prefer an event to a poll. If it must poll, give the interval and the reason.
+6. **Justify each cache.** State what it saves, what makes an entry stale, and what clears it. If nothing clears it correctly, do not add it.
+7. **A lean code base.** Reuse what the code base, the standard library, the platform and the present dependencies already do, in that order. Give each rule one place in the code. List the code, the settings and the dependencies that this work makes unnecessary, and remove them in the same work. Justify each new dependency and each new layer.
+8. **Prove it.** Name the benchmark or the measurement for each budget, with its input size and its baseline. Optimize further only where a measurement shows the cost. Clear code wins where the gain cannot be measured.
+
+**Done when:** every flow has a budget and a counted cost within it, every resource has a maximum and an owner that frees it, and every new part of the code base is justified.
+
+### View 5. Safe: does it protect the person and the data?
 
 1. **Data table.** Write one row per piece of data the design touches. Give: what it is; whether it is personal, secret or public; why it is needed; where it is stored; who can read it; where it is sent (a vendor, a model, a log, analytics); how long it is kept; how it is deleted. Do not collect data that has no need.
 2. **Trust boundaries.** List every place where untrusted input enters: a person, a file, a web page, a webhook, another app, a model's output. For each one, state how it is validated, the worst thing it can make the system do, and what stops that.
@@ -158,9 +174,9 @@ Example: a design that saves "refunds take 14 days" is not done until it says wh
 
 **Done when:** every piece of data has a full row, every boundary has its STRIDE answers, and every read and action names its check.
 
-### Reconcile the four views
+### Reconcile the five views
 
-- Check each choice made for one view against the other three. Write what changed.
+- Check each choice made for one view against the other four. Write what changed.
 - If two views pull apart, find a design that serves both. Example: a delete that must be safe and quick runs at once, with an undo, and needs no confirmation box.
 - If no such design exists, protection against lost or exposed data wins. For anything else, say which view gives way and why.
 - A design that is right for the machine and poor for the person is a wrong design. So is one that is pleasant and loses their data. Redesign it.
@@ -172,7 +188,7 @@ Example: a design that saves "refunds take 14 days" is not done until it says wh
 
 - The grilling skill, if available, run by the pass on itself.
 - The project's own question list in its rules file (for example a list of prior-art, failure, concurrency, security, tenancy, cost, observability, proof and scale questions), and the questions of "Think it through before writing code" if the project has them.
-- The four views and their "Done when" lines (section 7).
+- The five views and their "Done when" lines (section 7).
 - The adversarial pass (below).
 - Every HARD standard and every numbered rule in the project's rules file, checked before the design is presented.
 
@@ -242,7 +258,8 @@ Rank the holes. **P0** loses or exposes data, or acts without a person's approva
 - View 1: the person, the outcome, its evidence and its signal.
 - View 2: the journey table with every decision, the whole life of each thing, each state's layout, words and next step, and the drawing of each new screen.
 - View 3: the answer to each item, with its proof or the test it owes.
-- View 4: the data table, the trust boundaries with their STRIDE answers, and the permission for each read and action.
+- View 4: the budget and the counted cost of each flow, the maximum of each resource, and what the work removes from the code base.
+- View 5: the data table, the trust boundaries with their STRIDE answers, and the permission for each read and action.
 - The trade-offs between views, each with what gave way and why.
 - The holes, each with its fix.
 - The unproven items, each with the test it owes.
