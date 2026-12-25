@@ -44,11 +44,12 @@ one.
 
 ## 2. Clear the fog before any code
 
-Answer all three, from the task text and the code it touches:
+Answer all four, from the task text and the code it touches:
 
 - What is the observable behavior, as a before → after with real values?
 - Which existing modules does it touch, and what do they already guarantee?
 - Which forks does it open, and which option wins, and why over the others?
+- What does each person see and do, screen by screen: what they look at first, what they press next, what tells them it worked, and the screen for each state (empty, not set up, working, failed, no permission, very many), on a wide screen and a phone? Design the screen first and the system to fit it. A task nobody sees says so.
 
 An answer that stays fuzzy sends you to the matching skill:
 
@@ -56,6 +57,7 @@ An answer that stays fuzzy sends you to the matching skill:
 | --- | --- |
 | The plan, the decision, the assumption under it | `/mattpocock-skills:grilling` |
 | The terms, the entities, what a word means here | `/mattpocock-skills:domain-modeling` |
+| The screen, the layout, the words, the journey | `/ui-ux-pro-max`, then `/ux-copy` for the words; draw a new screen and show it to the owner before any code |
 | The seam, the interface, where a module boundary sits | `/mattpocock-skills:codebase-design` |
 | The shape of the whole codebase around this task | `/mattpocock-skills:improve-codebase-architecture` — the owner types this one; ask them to run it |
 
@@ -71,4 +73,5 @@ audit. A verdict short of LGTM sends the change back for another round, scoped
 to what that round changed.
 
 **Done when:** a round closes on a genuine LGTM, with the gates green and their
-real numbers reported.
+real numbers reported, and every screen the task changed was looked at in the
+running app, in each state, on a wide screen and a phone.

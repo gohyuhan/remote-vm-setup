@@ -56,7 +56,8 @@ and MUST NOT be executed until I approve it.
 **OUTBOUND IS ABSOLUTE** (added by owner instruction, 2026-08-02, after a
 lived violation — the agent pushed a fix to a PR branch off an inferred "fix
 it"). ANYTHING that leaves this device is BANNED and FORBIDDEN without my
-explicit per-instance approval and consent. ANY destination, ANY transport,
+explicit approval (standing for the session until I revoke it) and consent.
+ANY destination, ANY transport,
 ANY tool: the internet, the local network, a LAN machine, a network share, a
 local server, SSH/scp/rsync, `git push` to any remote, every writing `gh`
 call (`pr create` / `pr edit` / `pr comment` / API writes), any HTTP
@@ -69,12 +70,12 @@ This sits ABOVE every whitelist entry below: a whitelist can at most remove
 the flagging on INBOUND/READ traffic; no whitelist entry ever authorizes
 sending anything anywhere.
 
-Each single invocation needs a fresh, explicit yes for exactly that action.
-"Fix it" authorizes working-tree edits only. A yes is consumed by the one
-action it named; the next identical action asks again. Consent is NEVER
-inferred from context, task flow, an option I picked in a menu, or any
-earlier approval. Unsure whether an action sends bytes off the device →
-treat it as sending, stop, and ask.
+Each distinct action needs an explicit yes the first time in a session.
+"Fix it" authorizes working-tree edits only. Once I approve an action, that
+approval stands for the rest of the session for the same command/action and
+destination: do not ask again unless I revoke it. Consent is NEVER inferred
+from context, task flow, or an option I picked in a menu. Unsure whether an
+action sends bytes off the device → treat it as sending, stop, and ask.
 
 This covers, in both directions:
 
@@ -96,12 +97,11 @@ Procedure:
    enters, the destination/source, and why it is needed.
 3. **Wait for my explicit go-ahead** for that specific action.
 
-**Approval is PER ACTION, never standing.** If I approve an action, that
-approval covers exactly that one invocation. The next time — even the
-identical command, to the identical destination, one minute later, in the
-same task — you flag it again and wait again. There is no "already
-approved", no session-wide allowance, no "same as before so I proceeded".
-Prior approval is never evidence of future approval.
+**Approval is per action and stands for the session until revoked.** If I
+approve an action in this session, that same action — the same command or
+tool, to the same destination or scope — runs without asking again. Do not
+ask again unless I revoke the approval. A new action or a new destination
+still stops and flags.
 
 If you are unsure whether something crosses the boundary, treat it as
 crossing and flag it.
@@ -121,8 +121,8 @@ fetch` / `git pull` / `git clone` on a GitHub remote, and read-only `gh`
   calls (`gh pr view` / `gh pr list` / `gh api` GETs). Run without flagging.
   **`git push` and every writing `gh` call (`pr create` / `pr edit` / `pr
 comment` / API writes) are NOT whitelisted and never can be — they fall
-  under OUTBOUND IS ABSOLUTE above: explicit per-instance approval, every
-  single time.**
+  under OUTBOUND IS ABSOLUTE above: explicit approval on first use, standing
+  for the session until revoked.**
 - **Verification reads — official and high-reputation sources** (added by
   owner instruction, 2026-10-03) — read-only lookups that verify a behavior,
   an API, a spec, a default, or a known bug: fetching a page, a web search,
@@ -139,7 +139,8 @@ comment` / API writes) are NOT whitelisted and never can be — they fall
     `stackoverflow.com`, `*.stackexchange.com`, `users.rust-lang.org`,
     `internals.rust-lang.org`, `lwn.net`, `wikipedia.org`.
 
-  Every other site still stops and flags, per action. The request carries
+  Every other site stops and flags on first use; once I approve it, the
+  approval stands for the session until revoked. The request carries
   public lookup terms only: an API name, a URL, an error message with every
   device detail removed. It never carries repository content, device data,
   secrets, or tokens: that is outbound, and OUTBOUND IS ABSOLUTE applies.
@@ -156,7 +157,7 @@ Whitelist rules:
 - A whitelisted command being used to move other data (e.g. piping a file
   into a whitelisted tool to ship it somewhere) is NOT whitelisted — flag
   it.
-- Everything absent from the list is flagged, per action, as above.
+- Everything absent from the list is flagged on first use, as above.
 
 ### Pi-specific network surfaces
 
