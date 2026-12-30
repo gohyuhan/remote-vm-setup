@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Check that this machine matches the repo: every tool is at its locked version, every config
-# is in place and identical, and Claude plugins, Neovim plugins, treesitter parsers, and Mason
+# is in place and identical, and Neovim plugins, treesitter parsers, and Mason
 # packages are installed at their locked versions. Prints one line per check; exits non-zero
 # if any check fails. setup.sh runs it last.
 set -uo pipefail
@@ -61,7 +61,7 @@ sys.exit(0 if installed > locked else 1)
 PY
 }
 
-# version_matches NAME COMMAND...: the installed version equals the lock. Claude Code, pi,
+# version_matches NAME COMMAND...: the installed version equals the lock. pi,
 # Tailscale, gitti, and koshi update themselves, so a newer version of those passes too.
 version_matches() {
   local name="$1" want got
@@ -72,7 +72,7 @@ version_matches() {
     return 0
   fi
   case "$name" in
-    claude-code | pi-coding-agent | tailscale | gitti | koshi)
+    pi-coding-agent | tailscale | gitti | koshi)
       if [ -n "$got" ] && newer "$got" "$want"; then
         return 0
       fi
@@ -128,19 +128,21 @@ check "rust $(locked tool rust)" version_matches rust rustc --version
 check "ripgrep $(locked tool ripgrep)" version_matches ripgrep rg --version
 check "fd $(locked tool fd)" version_matches fd fd --version
 check "tree-sitter CLI $(locked tool tree-sitter-cli)" version_matches tree-sitter-cli tree-sitter --version
-check "gopls $(locked tool gopls)" version_matches gopls gopls version
 check "uv $(locked tool uv)" version_matches uv uv --version
 check "rtk $(locked tool rtk)" version_matches rtk rtk --version
 check "gitti $(locked tool gitti)" version_matches gitti gitti --version
 check "koshi $(locked tool koshi)" version_matches koshi koshi --version
-check "claude $(locked tool claude-code)" version_matches claude-code claude --version
 check "pi $(locked tool pi-coding-agent)" version_matches pi-coding-agent pi --version
 check "pre-commit $(locked tool pre-commit)" version_matches pre-commit pre-commit --version
 # Same rule as setup.sh: Tailscale is installed only on Linux that booted with systemd.
 if [ "$(uname -s)" = "Linux" ] && [ -d /run/systemd/system ]; then
-  check "tailscale $(locked tool tailscale)" version_matches tailscale tailscale version
+  if command -v pacman >/dev/null; then
+    check "tailscale (Arch's version)" tailscale version
+  else
+    check "tailscale $(locked tool tailscale)" version_matches tailscale tailscale version
+  fi
+  check "tailscaled is running" systemctl is-active tailscaled
 fi
-check "rust-analyzer" rust-analyzer --version
 check "npm" npm --version
 check "python3 venv" python3 -m venv --help
 check "git" git --version
@@ -153,11 +155,6 @@ for item in koshi.kdl keybinding.kdl themes profile; do
   check "koshi $item" diff -r "$repo/config/koshi/$item" "$app_config/koshi/$item"
 done
 check "koshi config check" koshi config check
-check "claude CLAUDE.md" diff "$repo/config/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
-check "claude RTK.md" diff "$repo/config/claude/RTK.md" "$HOME/.claude/RTK.md"
-for skill in "$repo"/config/claude/skills/*; do
-  check "claude skill $(basename "$skill")" diff -r "$skill" "$HOME/.claude/skills/$(basename "$skill")"
-done
 # pi writes its own state (lastChangelogVersion) into settings.json, so compare only the packages.
 check "pi settings.json packages match the repo" python3 - "$repo/config/pi/settings.json" "$HOME/.pi/agent/settings.json" <<'PY'
 import json, sys
@@ -166,6 +163,17 @@ repo_settings = json.load(open(sys.argv[1]))
 home_settings = json.load(open(sys.argv[2]))
 sys.exit(0 if repo_settings.get("packages") == home_settings.get("packages") else 1)
 PY
+check "pi packages installed" python3 - "$repo/config/pi/settings.json" "$HOME/.pi/agent/npm/node_modules" <<'PY'
+import json, os, sys
+
+missing = []
+for package in json.load(open(sys.argv[1]))["packages"]:
+    name = package.removeprefix("npm:")
+    if not os.path.isfile("%s/%s/package.json" % (sys.argv[2], name)):
+        missing.append(name)
+if missing:
+    sys.exit("missing: " + ", ".join(missing))
+PY
 check "pi AGENTS.md" diff "$repo/config/pi/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
 for skill in "$repo"/config/pi/skills/*; do
   check "pi skill $(basename "$skill")" diff -r "$skill" "$HOME/.pi/agent/skills/$(basename "$skill")"
@@ -173,54 +181,8 @@ done
 for extension in "$repo"/config/pi/extensions/*; do
   check "pi extension $(basename "$extension")" diff -r "$extension" "$HOME/.pi/agent/extensions/$(basename "$extension")"
 done
-check "claude settings.json: valid, every hook/statusline path exists" \
-  python3 - "$HOME/.claude/settings.json" <<'PY'
-import json, os, shlex, shutil, sys
-
-text = open(sys.argv[1]).read()
-settings = json.loads(text)
-if "__HOME__" in text:
-    sys.exit("__HOME__ placeholder left in settings.json")
-commands = []
-if "statusLine" in settings:
-    commands.append(settings["statusLine"]["command"])
-for groups in settings.get("hooks", {}).values():
-    for group in groups:
-        for hook in group["hooks"]:
-            commands.append(hook["command"])
-for command in commands:
-    words = shlex.split(command)
-    if not shutil.which(words[0]):
-        sys.exit("program not found: " + words[0])
-    for word in words[1:]:
-        if word.startswith("/") and not os.path.exists(word):
-            sys.exit("file not found: " + word)
-PY
 
 echo "Plugins:"
-# A plugin from a marketplace with autoUpdate on may already be newer than the lock.
-check "claude plugins at locked versions" \
-  python3 - "$lock" "$HOME/.claude/plugins/installed_plugins.json" "$repo/config/claude/settings.json" <<'PY'
-import json, os, sys
-
-installed = json.load(open(sys.argv[2]))["plugins"]
-marketplaces = json.load(open(sys.argv[3])).get("extraKnownMarketplaces", {})
-wrong = []
-for line in open(sys.argv[1]):
-    parts = line.split()
-    if len(parts) != 4 or parts[0] != "plugin":
-        continue
-    plugin, version = parts[1], parts[2]
-    entries = installed.get(plugin)
-    if not entries or not os.path.isdir(entries[0]["installPath"]):
-        wrong.append(plugin + " (missing)")
-        continue
-    auto_update = marketplaces.get(plugin.split("@")[1], {}).get("autoUpdate", False)
-    if entries[0]["version"] != version and not auto_update:
-        wrong.append("%s (%s, lock %s)" % (plugin, entries[0]["version"], version))
-if wrong:
-    sys.exit("wrong: " + ", ".join(wrong))
-PY
 check "nvim plugins at lazy-lock.json commits" \
   python3 - "$repo/config/nvim/lazy-lock.json" "$data_dir/lazy" <<'PY'
 import json, subprocess, sys

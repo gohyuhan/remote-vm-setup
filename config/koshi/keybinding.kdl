@@ -1,8 +1,8 @@
 // keybinding.kdl — the complete default keymap.
 version 2
 
-chord-timeout-ms 500
-which-key-delay-ms 300
+chord-timeout-ms 150
+which-key-delay-ms 150
 max-chord-depth 4
 leader "C-"                      // the leader = the Ctrl modifier run (default)
 // unlock-alternative "<A-u>"    // optional extra unlock chord; off by default

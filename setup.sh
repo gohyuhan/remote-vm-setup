@@ -7,7 +7,7 @@
 # Run it on the target machines, not on the Mac that collect.sh reads from.
 #
 # Versions are pinned for the first install. A tool that is already installed is left alone,
-# so tools that update themselves (Claude Code, pi, gitti, koshi) are never downgraded.
+# so tools that update themselves (pi, gitti, koshi) are never downgraded.
 #
 # macOS needs Apple silicon (arm64); Intel Macs are not supported.
 # Linux needs x86_64 or arm64, glibc 2.34+ (official Node.js binaries require it), and one of:
@@ -62,8 +62,8 @@ pin() {
 if [ ! -f "$lock" ]; then
   die "$lock is missing. Run collect.sh on the source Mac first."
 fi
-for tool in neovim go node python rust ripgrep fd tree-sitter-cli gopls uv rtk gitti koshi \
-  claude-code pi-coding-agent tailscale pre-commit; do
+for tool in neovim go node python rust ripgrep fd tree-sitter-cli uv rtk gitti koshi \
+  pi-coding-agent tailscale pre-commit; do
   pin "$tool" >/dev/null
 done
 
@@ -211,6 +211,33 @@ install_linux_base() {
   check_glibc
 }
 
+# run_tailscale_installer: the official installer at the locked version (its TAILSCALE_VERSION
+# variable, tailscale.com/install.sh). Arch keeps only its current Tailscale package, so a pinned
+# version fails there once Arch moves on: install Arch's version instead.
+run_tailscale_installer() {
+  local version
+  version="$(pin tailscale)"
+  if has pacman; then
+    version=""
+  fi
+  curl -fsSL https://tailscale.com/install.sh | TAILSCALE_VERSION="$version" sh
+}
+
+# Tailscale on Linux. The installer runs `systemctl enable --now tailscaled` on dnf, zypper, and
+# pacman, so skip a machine that did not boot with systemd (a container; the /run/systemd/system
+# test is sd_booted(3)). macOS is skipped: the Standalone app needs a GUI approval. It runs right
+# after the base packages, while sudo still remembers the password. A failure does not stop setup
+# here: verify.sh reports it.
+install_tailscale() {
+  if [ ! -d /run/systemd/system ] || has tailscale; then
+    return 0
+  fi
+  log "Installing Tailscale"
+  if ! retry run_tailscale_installer || ! $sudo_cmd systemctl enable --now tailscaled; then
+    log "Tailscale did not install; verify.sh reports it"
+  fi
+}
+
 # install_tree NAME VERSION URL: unpack a release tarball into ~/.local/opt/NAME-VERSION.
 install_tree() {
   local dest="$opt_dir/$1-$2"
@@ -218,7 +245,7 @@ install_tree() {
     return 0
   fi
   log "Installing $1 $2"
-  curl -fsSLo "$tmp_dir/$1.tar.gz" "$3"
+  curl -fsSL --retry 5 -o "$tmp_dir/$1.tar.gz" "$3"
   rm -rf "$dest.partial"
   mkdir -p "$dest.partial"
   tar -C "$dest.partial" --strip-components=1 -xzf "$tmp_dir/$1.tar.gz"
@@ -232,7 +259,7 @@ install_binary() {
     return 0
   fi
   log "Installing $name $2"
-  curl -fsSLo "$tmp_dir/$name.tar.gz" "$3"
+  curl -fsSL --retry 5 -o "$tmp_dir/$name.tar.gz" "$3"
   mkdir -p "$unpack"
   tar -C "$unpack" -xzf "$tmp_dir/$name.tar.gz"
   found="$(find "$unpack" -type f -name "$name" | head -n 1)"
@@ -294,31 +321,13 @@ install_tools() {
   install_binary koshi "$version" \
     "https://github.com/gohyuhan/koshi/releases/download/v$version/koshi-v$version-$os-$goarch.tar.gz"
 
-  version="$(pin claude-code)"
-  if ! has claude; then
-    log "Installing Claude Code $version"
-    curl -fsSL https://claude.ai/install.sh | bash -s "$version"
-  fi
-
   # pi.dev/install.sh always takes the latest release, so install the locked version with npm
   # instead (the npm command from docs.pi.dev/latest/quickstart.md). It lands in the pinned
   # Node's bin directory, which the env file puts on PATH.
   version="$(pin pi-coding-agent)"
   if ! has pi; then
     log "Installing pi $version"
-    npm install -g --ignore-scripts "@earendil-works/pi-coding-agent@$version"
-  fi
-
-  # Tailscale on Linux, from the official installer at the locked version (its TAILSCALE_VERSION
-  # variable, tailscale.com/install.sh). The installer runs `systemctl enable --now tailscaled` on
-  # dnf, zypper, and pacman, so skip a machine that did not boot with systemd (a container; the
-  # /run/systemd/system test is sd_booted(3)). macOS is skipped: the Standalone app needs a GUI
-  # approval. tailscale_note tells the user what is left in both cases.
-  version="$(pin tailscale)"
-  if [ "$os" = "linux" ] && [ -d /run/systemd/system ] && ! has tailscale; then
-    log "Installing Tailscale $version"
-    curl -fsSL https://tailscale.com/install.sh | TAILSCALE_VERSION="$version" sh
-    $sudo_cmd systemctl enable --now tailscaled
+    retry npm install -g --ignore-scripts "@earendil-works/pi-coding-agent@$version"
   fi
 
   version="$(pin rust)"
@@ -326,9 +335,6 @@ install_tools() {
     log "Installing Rust $version"
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain "$version"
   fi
-  # rustup puts its proxies, rust-analyzer included, in ~/.cargo/bin.
-  # The rust-analyzer-lsp and gopls-lsp Claude plugins need both servers on PATH.
-  rustup component add rust-analyzer
 
   if ! has rg; then
     log "Building ripgrep $(pin ripgrep)"
@@ -351,10 +357,6 @@ install_tools() {
     # so build the release tag. The crates.io crate named rtk is a different project.
     log "Building rtk $version"
     cargo install --locked --git https://github.com/rtk-ai/rtk --tag "v$version" rtk
-  fi
-  if ! has gopls; then
-    log "Installing gopls $(pin gopls)"
-    retry go install "golang.org/x/tools/gopls@v$(pin gopls)"
   fi
   if ! has pre-commit; then
     uv tool install "pre-commit==$(pin pre-commit)" --python "$(pin python)"
@@ -427,11 +429,6 @@ place_configs() {
   for item in koshi.kdl keybinding.kdl themes profile; do
     place "$repo/config/koshi/$item" "$app_config/koshi/$item"
   done
-  place "$repo/config/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
-  place "$repo/config/claude/RTK.md" "$HOME/.claude/RTK.md"
-  for skill in "$repo"/config/claude/skills/*; do
-    place "$skill" "$HOME/.claude/skills/$(basename "$skill")"
-  done
   place "$repo/config/pi/settings.json" "$HOME/.pi/agent/settings.json"
   place "$repo/config/pi/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
   for skill in "$repo"/config/pi/skills/*; do
@@ -442,66 +439,13 @@ place_configs() {
   done
 }
 
-install_claude_plugins() {
-  local name source commit location branch plugin
-  log "Installing Claude Code plugins from the locked marketplace commits"
-  awk '$1 == "marketplace" {print $2, $3, $4}' "$lock" >"$tmp_dir/marketplaces"
-  awk '$1 == "plugin" {print $2}' "$lock" >"$tmp_dir/plugins"
-  # The env var stops Claude from adding the latest official marketplace before the pinned one.
-  # </dev/null keeps `claude` from reading the rest of the list as input.
-  while read -r name source commit; do
-    CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL=1 \
-      claude plugin marketplace add "$source" </dev/null
-    # A marketplace source takes a branch or tag, not a commit (code.claude.com/docs/en/plugins/
-    # marketplace-reference), so move the clone to the locked commit as if it had been cloned
-    # there: the branch and its upstream both point at the commit, and later updates fetch on.
-    location="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["installLocation"])' \
-      "$HOME/.claude/plugins/known_marketplaces.json" "$name")"
-    # Claude may download a marketplace as an archive (its commit in .gcs-sha) instead of a
-    # clone. Then git -C would act on the repo around it, so only check the commit. .gcs-sha can
-    # hold only the first 12 digits, padded with zeros, so compare those (see collect.sh).
-    if [ "$(git -C "$location" rev-parse --show-toplevel 2>/dev/null)" != "$(cd "$location" && pwd -P)" ]; then
-      if [ "$(head -c 12 "$location/.gcs-sha" 2>/dev/null)" != "${commit:0:12}" ]; then
-        die "Marketplace $name was downloaded at another commit than the locked $commit."
-      fi
-      continue
-    fi
-    if ! git -C "$location" cat-file -e "$commit^{commit}" 2>/dev/null; then
-      git -C "$location" fetch --depth 1 origin "$commit" </dev/null
-    fi
-    branch="$(git -C "$location" symbolic-ref --short HEAD)"
-    git -C "$location" reset --hard "$commit"
-    git -C "$location" update-ref "refs/remotes/origin/$branch" "$commit"
-  done <"$tmp_dir/marketplaces"
-  while read -r plugin; do
-    CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL=1 \
-      claude plugin install "$plugin" </dev/null
-  done <"$tmp_dir/plugins"
-}
-
-# Runs after plugin install: the caveman statusline path holds a per-install version directory.
-place_claude_settings() {
-  local statusline="" candidate
-  for candidate in "$HOME"/.claude/plugins/cache/caveman/caveman/*/hooks/caveman-statusline.sh; do
-    if [ -f "$candidate" ]; then
-      statusline="$candidate"
-    fi
-  done
-  if [ -z "$statusline" ] && grep -q 'caveman-statusline.sh' "$repo/config/claude/settings.json"; then
-    die "settings.json uses the caveman statusline, but the caveman plugin has no statusline script."
+# The packages that pi's settings.json lists. pi would install them at its first start, but only
+# warns when one fails. A failure does not stop setup here: verify.sh lists what is missing.
+install_pi_packages() {
+  log "Installing the pi packages"
+  if ! retry pi update --extensions; then
+    log "pi reported failures; verify.sh lists the missing packages"
   fi
-  python3 - "$repo/config/claude/settings.json" "$HOME" "$statusline" >"$tmp_dir/settings.json" <<'PY'
-import re, sys
-
-source, home, statusline = sys.argv[1], sys.argv[2], sys.argv[3]
-text = open(source).read()
-if statusline:
-    pattern = r"__HOME__/\.claude/plugins/cache/caveman/caveman/[^/]*/hooks/caveman-statusline\.sh"
-    # A function as the replacement inserts the path as-is, without escape processing.
-    text = re.sub(pattern, lambda match: statusline, text)
-sys.stdout.write(text.replace("__HOME__", home))
-PY
-  place "$tmp_dir/settings.json" "$HOME/.claude/settings.json"
 }
 
 bootstrap_neovim() {
@@ -560,6 +504,9 @@ tailscale_note() {
     echo "    About the macOS variants: https://tailscale.com/kb/1065/macos-variants"
   elif has tailscale; then
     log "Tailscale is installed. If this machine is not logged in yet, run: sudo tailscale up"
+  elif [ -d /run/systemd/system ]; then
+    log "Tailscale did not install. Run setup.sh again, or install it by hand:"
+    echo "    https://tailscale.com/kb/1031/install-linux"
   else
     log "Tailscale is not installed: this machine does not run systemd. Install it by hand:"
     echo "    https://tailscale.com/kb/1031/install-linux"
@@ -570,21 +517,21 @@ if [ "$os" = "darwin" ]; then
   install_macos_base
 else
   install_linux_base
+  install_tailscale
 fi
 install_runtimes
 write_env
 install_tools
 install_mason_gap
 place_configs
-install_claude_plugins
-place_claude_settings
+install_pi_packages
 bootstrap_neovim
 
 log "Verifying"
 verify_status=0
 bash "$repo/verify.sh" || verify_status=$?
 if [ "$verify_status" -eq 0 ]; then
-  log "Done. Open a new shell, then run 'claude' to log in."
+  log "Done. Open a new shell."
 fi
 tailscale_note
 exit "$verify_status"

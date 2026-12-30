@@ -37,6 +37,15 @@ copy {
     trim-trailing-whitespace #true
 }
 
+attention {
+    bell             #false
+    notify           #false
+    command-finished #false
+    program-blocked  #true
+    program-done     #false
+    program-failed   #false
+}
+
 terminal {
     term "xterm-256color"
     colorterm "truecolor"

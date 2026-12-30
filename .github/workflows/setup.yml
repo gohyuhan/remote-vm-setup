@@ -14,9 +14,6 @@ concurrency:
   group: setup-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
-
 jobs:
   linux:
     # GitHub hosts only Ubuntu VMs, with many tools preinstalled, so each distro runs as a fresh
@@ -43,7 +40,7 @@ jobs:
         run: curl -fsSL http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz | docker import - archlinux:latest
       - name: setup.sh
         run: |
-          docker run --rm -e CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC -v "$PWD:/src:ro" "${{ matrix.image }}" bash -c '
+          docker run --rm -v "$PWD:/src:ro" "${{ matrix.image }}" bash -c '
             set -e
             if command -v apt-get >/dev/null; then
               apt-get update && apt-get install -y sudo
@@ -79,4 +76,4 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/home"
           env -i HOME="$RUNNER_TEMP/home" USER="$USER" LOGNAME="$USER" PATH=/usr/bin:/bin:/usr/sbin:/sbin \
-            CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 bash ./setup.sh
+            bash ./setup.sh
