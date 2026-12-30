@@ -13,7 +13,7 @@ app_support="$HOME/Library/Application Support"
 tailscale_version="$(awk '$1 == "tool" && $2 == "tailscale" {print $3}' "$lock" 2>/dev/null || true)"
 
 rm -rf "$out"
-mkdir -p "$out/nvim" "$out/gitti" "$out/koshi" "$out/claude/skills" "$out/pi/skills" "$out/pi/extensions"
+mkdir -p "$out/nvim" "$out/gitti" "$out/koshi" "$out/pi/skills" "$out/pi/extensions"
 
 # nvim: plugins, Mason tools, and state live in ~/.local/share/nvim and are rebuilt by setup.sh.
 cp -R "$HOME/.config/nvim/init.lua" "$HOME/.config/nvim/lua" "$HOME/.config/nvim/.stylua.toml" "$out/nvim/"
@@ -46,51 +46,6 @@ cp "$app_support/gitti/config.json" "$out/gitti/"
 cp -R "$app_support/koshi/koshi.kdl" "$app_support/koshi/keybinding.kdl" \
   "$app_support/koshi/themes" "$app_support/koshi/profile" "$out/koshi/"
 
-cp "$HOME/.claude/RTK.md" "$out/claude/"
-
-# graphify is not part of this setup. CLAUDE.md's "13. SKILLS" section only names it, so drop
-# that section (up to the next --- rule). Also drop the InDLoop owner exception (up to the
-# "### Whitelist" heading): it holds private ClickUp IDs and only applies to this Mac.
-awk '/^## 13\. SKILLS$/ {skip = 1} /^---$/ {skip = 0}
-  /^\*\*Owner exception/ {skip = 1} /^### Whitelist/ {skip = 0}
-  !skip' "$HOME/.claude/CLAUDE.md" >"$out/claude/CLAUDE.md"
-
-# settings.json: swap this Mac's $HOME for __HOME__ (setup.sh puts the target's back), and drop
-# the hooks that call graphify.
-python3 - "$HOME" "$out/claude/settings.json" <<'PY'
-import json, sys
-
-home, target = sys.argv[1], sys.argv[2]
-settings = json.loads(open(home + "/.claude/settings.json").read().replace(home, "__HOME__"))
-hooks = settings.get("hooks", {})
-for event in hooks:
-    kept = []
-    for group in hooks[event]:
-        group["hooks"] = [hook for hook in group["hooks"] if "graphify" not in hook["command"]]
-        if group["hooks"]:
-            kept.append(group)
-    hooks[event] = kept
-open(target, "w").write(json.dumps(settings, indent=2) + "\n")
-PY
-
-if grep -qi graphify "$out/claude/CLAUDE.md" "$out/claude/settings.json"; then
-  echo "ERROR: graphify is still referenced in the CLAUDE.md or settings.json snapshot." >&2
-  exit 1
-fi
-if grep -qi -e InDLoop -e clickup "$out/claude/CLAUDE.md"; then
-  echo "ERROR: the InDLoop owner exception is still in the CLAUDE.md snapshot." >&2
-  exit 1
-fi
-
-# The glob skips .trash/. synced/ holds skills that claude.ai syncs on its own.
-for skill in "$HOME"/.claude/skills/*/; do
-  skill="${skill%/}"
-  case "$(basename "$skill")" in
-    synced | graphify) continue ;;
-  esac
-  cp -R "$skill" "$out/claude/skills/"
-done
-
 # pi: settings.json, AGENTS.md, skills, and extensions. pi installs the packages that settings.json
 # lists at startup (docs.pi.dev/latest/packages.md), so the npm/ installs stay out, with auth.json,
 # sessions, and mcp.json (its servers are Mac-only VMPal paths).
@@ -119,19 +74,17 @@ version_of() {
   echo "tool ripgrep $(version_of rg --version)"
   echo "tool fd $(version_of fd --version)"
   echo "tool tree-sitter-cli $(version_of tree-sitter --version)"
-  echo "tool gopls $(version_of gopls version)"
   echo "tool uv $(version_of uv --version)"
   echo "tool rtk $(version_of rtk --version)"
   echo "tool gitti $(version_of gitti --version)"
   echo "tool koshi $(version_of koshi --version)"
-  echo "tool claude-code $(version_of claude --version)"
   echo "tool pi-coding-agent $(version_of pi --version)"
   echo "tool tailscale $tailscale_version"
   echo "tool pre-commit $(version_of pre-commit --version)"
 } >"$lock"
 
 python3 - "$HOME" >>"$lock" <<'PY'
-import glob, json, os, re, subprocess, sys, urllib.request
+import glob, json, os, sys
 
 home = sys.argv[1]
 
@@ -142,36 +95,6 @@ for receipt in sorted(glob.glob(home + "/.local/share/nvim/mason/packages/*/maso
     registry = data["registry"]
     print("mason", data["name"], data["source"]["id"].rsplit("@", 1)[1],
           "%s:%s/%s@%s" % (registry["proto"], registry["namespace"], registry["name"], registry["version"]))
-
-# Claude marketplaces: the commit each one is at, and the plugins installed from them. Claude
-# downloads some marketplaces (the official one) as an archive instead of cloning them; the
-# archive's commit is in .gcs-sha. git -C on such a folder would read the repo around it.
-plugins_dir = home + "/.claude/plugins"
-for name, info in sorted(json.load(open(plugins_dir + "/known_marketplaces.json")).items()):
-    source = info["source"].get("repo") or info["source"].get("url")
-    location = info["installLocation"]
-    toplevel = subprocess.run(["git", "-C", location, "rev-parse", "--show-toplevel"],
-                              capture_output=True, text=True).stdout.strip()
-    if toplevel and os.path.realpath(toplevel) == os.path.realpath(location):
-        commit = subprocess.run(["git", "-C", location, "rev-parse", "HEAD"],
-                                capture_output=True, text=True, check=True).stdout.strip()
-    else:
-        # .gcs-sha can hold only the first 12 digits of the commit, padded with zeros (seen:
-        # 2495147df4e7000000004bf3b72715ec153240aa for 2495147df4e7bba2ecf3365c8ddd2a5e0e3bf7c5),
-        # which git cannot fetch. Ask GitHub for the full commit that starts with those 12 digits.
-        prefix = open(location + "/.gcs-sha").read().strip()[:12]
-        repo = info["source"].get("repo")
-        if not repo:
-            sys.exit("marketplace %s: an archive download, but its source is not a GitHub repo" % name)
-        url = "https://api.github.com/repos/%s/commits/%s" % (repo, prefix)
-        commit = json.load(urllib.request.urlopen(url))["sha"]
-        if not commit.startswith(prefix):
-            sys.exit("marketplace %s: GitHub returned %s for .gcs-sha %s" % (name, commit, prefix))
-    if not re.fullmatch(r"[0-9a-f]{40}", commit):
-        sys.exit("marketplace %s: no commit found at %s" % (name, location))
-    print("marketplace", name, source, commit)
-for plugin, entries in sorted(json.load(open(plugins_dir + "/installed_plugins.json"))["plugins"].items()):
-    print("plugin", plugin, entries[0]["version"], entries[0].get("gitCommitSha", "-"))
 
 # Treesitter parsers; their revisions are pinned by the nvim-treesitter commit in lazy-lock.json.
 for parser in sorted(glob.glob(home + "/.local/share/nvim/site/parser/*.so")):
